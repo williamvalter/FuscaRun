@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FuscaRun • Serra do Poente</title>
+<meta name="description" content="Corra de Fusca pela Serra do Poente em Santa Catarina. Jogue no navegador ou abra uma sala para até dez pilotos em rede local.">
+<style>
+@font-face{font-family:Race;src:url(title.woff2)}@font-face{font-family:Text;src:url(text.woff2)}
+*{box-sizing:border-box}body{margin:0;color:#fffaf2;background:#0b1217;font:17px/1.5 Text,Arial,sans-serif;--accent:#ff612b;--space:6vw}
+a{color:inherit;text-decoration:none}a:hover,button:hover{filter:brightness(1.2);text-decoration:underline}
+header{min-height:clamp(580px,53vw,930px);display:flex;flex-direction:column;padding:3vw var(--space);background:linear-gradient(90deg,#071017ed,#0d161c9c 32%,transparent 67%),linear-gradient(0deg,#0b1217,transparent 21%,transparent 80%,#07101757),url(serra.jpg) 50% 55%/cover}
+nav,footer,.bar,.controls{display:flex;align-items:center;justify-content:space-between;gap:16px}nav,footer,.bar,small{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:2px}
+nav b{display:flex;align-items:center;gap:18px}nav b:before{content:'';background:var(--accent);width:8px;height:23px;box-shadow:11px 0 var(--accent),22px 0 white;transform:skew(-25deg);margin-right:18px}
+article{margin:auto 0;padding:40px 0}h1,h2{font:800 min(13vw,224px)/.94 Race;letter-spacing:-.035em;margin:.05em 0 .13em}
+span{color:var(--accent)}article p{max-width:min(39vw,490px);font-size:clamp(17px,1.5vw,23px);margin:0 0 1.6em}
+.controls{justify-content:start;flex-wrap:wrap}.go,button,.get{font:600 15px Text;letter-spacing:1px;text-transform:uppercase;padding:17px 23px;display:inline-flex;align-items:center;gap:15px;border-radius:4px;border:none;cursor:pointer}
+.go,.get{background:var(--accent);color:#10161b}.go:after{content:'▶';font-size:13px}button{color:white;background:#111c25a6;border:1px solid #ffffff60}button svg{width:21px;height:17px}
+.bar{color:#d1d7d8}.bar a{color:#ffe8b4}
+main,footer{margin:0 var(--space)}section{display:grid;grid-template-columns:1.3fr 1fr;gap:5vw;align-items:center;padding:5vw 0;border-bottom:1px solid #354049}
+img{width:100%;border-radius:5px;display:block}h2{font-size:clamp(42px,5vw,85px);margin:12px 0}section p{color:#c0c8cd;max-width:460px}section small{color:var(--accent)}footer{padding:30px 0;color:#c0c8cd}
+@media(max-width:820px){header{min-height:580px}nav,.bar,footer,small{font-size:11px;letter-spacing:1px}.go,button{font-size:13px;padding:14px}article p{max-width:45vw}}
+@media(max-width:670px){header{min-height:710px;padding:24px var(--space);background:linear-gradient(#0b1217a6,transparent 18%,transparent 29%,#0b1217 55%),url(serra.jpg) 76% 0/auto 400px no-repeat}article{margin:auto 0 0;padding:0 0 38px}h1{font-size:26vw}article p{max-width:100%}.controls{gap:8px}.go,button{padding:14px 12px;gap:8px}nav b{gap:12px}section{grid-template-columns:1fr;padding:36px 0}.bar,footer{flex-wrap:wrap}}
+</style></head><body>
+<header><nav><b>Serra do Poente</b><a href="#rede">Multiplayer ↓</a></nav>
+<article><small>Santa Catarina &nbsp; / &nbsp; Edição Ferrugem</small>
+<h1>FUSCA<span>RUN</span></h1>
+<p>Você, Bia e Rafa descendo a serra de Fusca. Desvie das vacas e guarde um poder para a última curva.</p>
+<div class="controls"><a class="go" href="FuscaRun-Solo.html">Jogar agora</a>
+<button id="play"><svg viewBox="0 0 24 20" stroke="#ff7436" stroke-width="3"><path d="M2 7v6M7 3v14M12 0v20M17 5v10M22 8v4"/></svg><span id="action" style="color:inherit">Ouvir motor</span></button></div></article>
+<div class="bar"><div>3,20 km &nbsp; / &nbsp; 4 setores &nbsp; / &nbsp; 3 níveis</div><a href="FuscaRun-Solo.html" download>Baixar solo ↓</a></div></header>
+<main><section id="rede"><img alt="Pelotão de dez Fuscas na Serra do Poente" src="rede.jpg">
+<div><small>2 a 10 pilotos • Rede local</small><h2>CHAME A TURMA</h2><p>Um piloto extrai o ZIP e abre o FuscaRun.exe no Windows. Os amigos na mesma rede entram pelo link da sala no navegador. Vence quem cruzar a linha primeiro.</p>
+<a class="get" download href="FuscaRun-Rede.zip">Baixar para Windows ↓</a></div></section>
+<section><img alt="Corrida na pista molhada" src="chuva.jpg"><div><small>Controles</small><h2>NA PISTA</h2><p>Use W para acelerar, S para frear e A e D para virar. Na chuva, freie antes de entrar na curva.</p><p>Passe pelos símbolos para pegar um poder. Aperte E para atingir o rival à frente ou Q para mirar atrás.</p><a class="go" href="FuscaRun-Solo.html">Correr solo</a></div></section></main>
+<footer>FuscaRun <a href="https://github.com/williamvalter">@williamvalter ↗</a></footer>
+<audio id="motor" src="motor.wav" preload="none"></audio>
+<script>const motor=document.querySelector('audio'),action=document.querySelector('#action');
+document.querySelector('#play').onclick=()=>{if(motor.paused)motor.play().catch(()=>location.href='motor.wav');else motor.pause()};
+motor.onplaying=()=>action.textContent='Pausar som';motor.onpause=()=>action.textContent='Ouvir motor'</script>
+</body></html>
