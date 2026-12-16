@@ -1,0 +1,69 @@
+FUSCARUN   /   EDIÇÃO FERRUGEM
+Serra do Poente • 3,20 km • 2 a 10 pilotos
+
+COMO CORRER EM REDE LOCAL
+
+1. No computador Windows que vai criar a sala, extraia o ZIP e abra FuscaRun.exe.
+   O jogo já está incluído no programa. Deixe a janela do servidor aberta.
+   Se o Windows pedir permissão, permita somente na rede privada de confiança.
+
+2. No navegador, digite seu nome e clique em Entrar na sala.
+   O primeiro piloto a entrar controla a largada.
+
+3. Clique em Copiar e envie o endereço aos amigos que estiverem na mesma rede.
+   Eles só precisam abrir o link completo em um navegador com WebGL.
+   Cada piloto escolhe um nome diferente. Espere todos aparecerem na sala.
+
+4. Com dez pessoas, espere aparecer 10 / 10 e clique em Dar largada.
+   Com nove ou dez pilotos, os carros largam em três filas. Na revanche as
+   posições de largada se alternam. Acelere a partir da contagem regressiva.
+   Depois que todos terminarem, o organizador pode voltar à sala para outra corrida.
+
+CONTROLES
+
+W ou seta para cima     Acelerar
+S ou seta para baixo    Frear
+A e D ou setas          Virar
+Espaço                  Freio de mão
+C                       Trocar câmera
+F                       Tela cheia
+M                       Som
+G ou botão HD           Alternar entre qualidade automática e alta
+E                       Usar poder no piloto da frente
+Q                       Usar poder no piloto de trás
+Esc                     Opções de saída. A corrida em rede continua.
+No celular, use os botões da tela na horizontal.
+
+PODERES EM REDE
+
+Há doze trechos com símbolos. Passe por um deles para guardar um poder de cada vez.
+O raio azul dá um Pulso que reduz a velocidade do rival. A espiral laranja dá
+um Vórtice que provoca uma derrapagem e reduz a aderência por um instante.
+E mira no piloto mais próximo à frente. Q mira no mais próximo atrás.
+O alcance é de 180 m. Sem alvo ou com o alvo protegido, o poder fica guardado.
+No celular, use Frente e Atrás na barra do poder.
+
+DURANTE A CORRIDA
+
+Cada carro tem sua cor. O nome e a posição dos adversários aparecem sobre os carros.
+O ranking mostra a ordem na pista e a distância para o líder. Seu nome fica destacado.
+Vence quem cruzar a linha primeiro. O servidor registra a ordem de chegada e
+mantém o resultado de quem já terminou, mesmo que saia da sala.
+Batidas amassam a lataria no ponto atingido, soltam peças e reduzem a potência.
+O carro volta ao estado inicial na próxima largada. Em rede, nenhuma batida
+acrescenta segundos ao cronômetro. As penalidades só valem no modo individual.
+As cinco travessias de gado mudam de lugar a cada largada. Na chuva, freie
+antes de entrar na curva. A aderência melhora no trecho coberto pelo túnel.
+No modo HD, as sombras e os reflexos usam mais recursos. Se a imagem ficar
+travando, pressione G para voltar à qualidade automática.
+
+SE NÃO CONECTAR
+
+Use uma rede privada em que os dispositivos possam se comunicar. Algumas redes de
+visitantes isolam os aparelhos. Se aparecerem vários endereços na janela do servidor,
+use o endereço da placa ligada à mesma rede dos convidados. O endereço 127.0.0.1
+só funciona no computador que abriu a sala. Se mudar de rede, abra o programa de
+novo e compartilhe o novo link. Não é necessário abrir portas no roteador.
+
+Para encerrar a sala, feche a janela do servidor. Para jogar sozinho, escolha Modo solo.
+Créditos e licenças estão no menu Como jogar do modo solo.

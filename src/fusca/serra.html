@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src data:;font-src data:;script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src 'none'">
+<title>FuscaRun — Edição Ferrugem</title>
+<style>
+@font-face{font-family:Race;font-style:normal;font-weight:100 900;src:url(data:font/woff2;base64,!!title.woff2!!)}
+@font-face{font-family:Text;font-weight:100 900;src:url(data:font/woff2;base64,!!text.woff2!!)}
+:root{--orange:#ff5c23;--lime:#deff73;--pad:clamp(18px,4.5vw,90px);--side:clamp(20px,5vw,100px)}
+*{box-sizing:border-box}body{margin:0;background:#131a20;color:#fff;font:16px Text,Arial,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#view,.fill{width:100%;height:100%;position:fixed;inset:0}#view{display:block}
+[hidden]{display:none!important}button{color:inherit;cursor:pointer;font:inherit;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fc9;outline-offset:5px}svg{height:22px;width:22px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;fill:none}
+#shade{pointer-events:none;background:radial-gradient(ellipse 80% 86% at center,#0000 50%,#0f10153d 100%),linear-gradient(#03091a30,transparent 23%,transparent 76%,#0508124a);box-shadow:inset 0 0 7vw #0c080b3f}
+#menu{background:linear-gradient(90deg,#071017e6 0,#08141e9c 24%,transparent 62%),linear-gradient(0deg,#090e16b8,transparent 32%);display:flex;align-items:center;padding:0 var(--side)}
+#corner{position:fixed;top:calc(var(--pad)*.65);right:var(--pad);display:flex;gap:9px;z-index:4}
+.circle{width:44px;height:44px;border-radius:50%;background:#131b20aa;border:1px solid #ffffff48;backdrop-filter:blur(8px)}
+.circle:hover,.soft:hover{background:#ffffff42}
+.brand{position:absolute;top:calc(var(--pad)*.72);left:var(--side);display:flex;align-items:center;gap:14px;font-size:13px;letter-spacing:3.6px;text-transform:uppercase}
+.logo{display:flex;gap:4px;transform:skewX(-26deg);margin-left:5px}.logo i{display:block;width:8px;height:23px;background:var(--orange)}.logo i:last-child{background:white}
+#main{max-width:54vw;margin-top:1vh}.small{font-size:12px;letter-spacing:2.6px;text-transform:uppercase;display:flex;align-items:center;gap:12px;color:#eee}
+.accent{color:var(--orange)}.small:before{content:'';display:inline-block;height:2px;background:var(--orange);width:33px}
+h1,h2{font-family:Race,sans-serif;font-weight:800;letter-spacing:-.029em;line-height:.91;margin:.05em 0 .13em;white-space:nowrap}h1{font-size:clamp(80px,min(11.8vw,20vh),250px);margin-left:-.02em}
+h1 span{color:var(--orange)}
+#infoRow,.stats{display:flex;align-items:center;gap:26px;margin:3.7vh 0 5vh}
+#infoRow div,.stats div{display:flex;flex-direction:column;gap:4px}
+#infoRow div+div,.stats div+div{padding-left:24px;border-left:1px solid #ffffff40}
+label,.keyrow,.hint{font-size:11px;letter-spacing:2px;color:#d6d8da;text-transform:uppercase}
+#infoRow b,.stats b{font-size:23px;font-weight:500;font-variant-numeric:tabular-nums}
+#colors{display:flex;gap:11px;align-items:center;margin-bottom:24px}
+#colors label{margin-right:4px}.swatch{border-radius:100%;width:23px;height:23px;border:2px solid #1a2026;outline:1px solid #fff3}.swatch.on{outline:2px solid white;outline-offset:1px}
+.primary,.soft{font-size:16px;border-radius:5px;font-weight:600;letter-spacing:1px;padding:0 27px;height:56px;text-transform:uppercase;transition:filter .15s,transform .15s}
+.primary{background:var(--orange);gap:30px;box-shadow:0 6px 35px #e54c172b}
+.primary:hover{filter:brightness(1.14);transform:translateY(-2px)}
+.soft{background:#1018209c;border:1px solid #ffffff40}
+.primary svg{stroke-width:2.3}.actions{display:flex;gap:12px;align-items:center}
+#keybar{position:absolute;bottom:calc(var(--pad)*.68);left:var(--side);display:flex;gap:24px;align-items:center}
+.keyrow{display:flex;gap:6px;align-items:center;letter-spacing:1.2px;font-size:12px;text-shadow:0 1px 4px #0009}
+kbd{font:14px Text;border-radius:4px;min-width:26px;height:26px;padding:0 6px;color:white;display:inline-grid;place-items:center;border:1px solid #ffffff60;background:#111d2899}
+#routeName{position:absolute;bottom:calc(var(--pad)*.7);right:var(--side);font-size:12px;display:flex;gap:8px;align-items:center;letter-spacing:2px;text-transform:uppercase}
+#routeName svg{height:18px}.veil{background:#08131cbd;backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;z-index:5}
+.panel{width:min(560px,90vw);max-height:90vh;overflow:auto;padding:12px 8px 20px}.panel h2{font-size:clamp(46px,7vw,80px);margin:16px 0 22px}.panel p{font-size:17px;line-height:1.5;color:#e4e8ea}
+.panel .actions{flex-wrap:wrap;margin-top:24px}.panel .soft,.panel .primary{height:48px;font-size:14px;padding:0 18px}
+.panel li{padding:7px 0;line-height:1.6}.panel ul{padding:0;list-style:none}
+details{font-size:13px;color:#ddd;line-height:1.6;user-select:text}summary{cursor:pointer}pre{white-space:pre-wrap;font-size:11px;overflow-wrap:anywhere}
+#hud{pointer-events:none;filter:drop-shadow(0 2px 5px #07071588)}
+#timerBox{position:absolute;left:var(--pad);top:calc(var(--pad)*.65)}
+#timer{font:clamp(35px,4.2vw,70px)/1 Race;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#timerBox .hint{color:white;margin-bottom:6px}#timerBox small{display:block;margin-top:6px;font-size:14px}
+#progress{position:absolute;top:calc(var(--pad)*.75);width:30%;left:35%}
+#track{height:4px;background:#ffffff60;margin:10px 0;position:relative}#track i{display:block;position:absolute;width:4px;height:12px;top:-4px;background:white;transform:skewX(-15deg)}
+#track div{height:100%;background:var(--orange);width:0}
+#distance{display:flex;justify-content:space-between;font-size:13px}#distance span{letter-spacing:1.3px;text-transform:uppercase}
+#speedBox{position:absolute;bottom:var(--pad);right:var(--pad);min-width:168px;text-align:right}
+#speed{font:clamp(70px,8vw,135px)/.9 Race;letter-spacing:-.03em}
+#gear{display:inline-block;margin-right:10px;font:29px Race;vertical-align:10px;color:white;border:2px solid white;border-radius:5px;padding:0px 9px}
+#rpm{height:8px;transform:skew(-22deg);background:#fff5;mask:repeating-linear-gradient(90deg,black 0 7%,transparent 7% 9%);margin:13px 1px 6px}
+#rpm i{height:100%;display:block;background:#fff}#speedBox label{color:white}
+#navMap{position:absolute;bottom:calc(var(--pad)*.55);left:calc(var(--pad)*.65);width:clamp(116px,15vw,220px);height:auto}
+#pace{position:absolute;top:16%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 14px;background:#07131ab0;border-radius:4px;letter-spacing:1.3px;font-size:14px}
+#pace svg{color:#ffcc52;stroke-width:2.7;width:28px;height:28px}
+#msg{position:absolute;top:31%;width:100%;text-align:center;font:clamp(44px,7vw,112px)/1 Race;text-shadow:0 3px 18px #1810187a}
+#flash{pointer-events:none;background:radial-gradient(ellipse,transparent 50%,#ff4200aa);opacity:0}
+#touch{position:fixed;bottom:16px;left:18px;right:18px;justify-content:space-between;pointer-events:none;display:none}
+#touch div{display:flex;gap:8px}#touch button{width:clamp(52px,9vw,85px);height:clamp(50px,9vw,85px);background:#0b111c73;backdrop-filter:blur(4px);border:1px solid #fff6;border-radius:16px;pointer-events:auto;touch-action:none;font:18px Race}
+#touch button.pressed{background:#ff6a2dcc}#touch button:last-child[data-k="KeyW"]{border-color:var(--lime);color:var(--lime)}
+#loading{display:grid;place-items:center;text-align:center;background:#101920;z-index:8;padding:40px}
+#loading b{font:48px Race}#loading p{color:#ddd}
+@media(pointer:coarse){#touch{display:flex}#keybar{display:none}#speedBox{bottom:105px}#navMap{bottom:92px}}
+@media(max-height:560px){#keybar,#routeName{display:none}.brand,#corner{top:12px}.circle{width:35px;height:35px}.brand{font-size:10px}.logo i{height:16px;width:6px}#main{margin-top:24px}h1{font-size:min(18vh,12vw)}#infoRow{margin:14px 0;gap:12px}#infoRow b{font-size:17px}#infoRow div+div{padding-left:12px}#colors{margin:14px 0}.primary,.soft{height:40px;font-size:12px;padding:0 14px}.small{font-size:10px}#speedBox{min-width:105px}#speed{font-size:46px}#gear{font-size:18px;padding:0 6px}#navMap{width:115px}#pace{top:19%;font-size:11px}#speedBox,#navMap{bottom:25%}#timer{font-size:30px}}
+@media(max-width:700px){#menu{background:linear-gradient(#0a101da8,transparent 58%,#071119b0)}.brand{font-size:10px}.circle{width:36px;height:36px}.brand,#corner{top:16px}#keybar,#routeName{display:none}.stats,#infoRow{gap:12px}.stats div+div,#infoRow div+div{padding-left:12px}.stats b,#infoRow b{font-size:19px}label{font-size:10px}#progress{left:5%;width:90%;top:96px}#pace{top:154px}#speedBox{min-width:125px}.actions{gap:8px}.soft,.primary{font-size:13px;padding:0 16px;gap:12px}.brand{gap:9px}.small{font-size:10px}}
+@media(orientation:portrait){#menu{align-items:flex-start;padding-top:11vh}#main{max-width:94vw;margin:0}h1{font-size:19.2vw}#infoRow{margin:2vh 0}#launch{position:absolute;bottom:5vh}#colors{margin-bottom:20px}#progress{top:105px}#pace{top:160px}#touch div{gap:5px}#speed{font-size:56px}}
+#msg.note{font:clamp(21px,3vw,44px) Race;top:24%}@media(max-width:700px){#msg.note{top:33%}} #conditions{font-size:11px;letter-spacing:1.2px;margin-top:7px;color:#f6ece0}#pace{background:#101a23cc}#msg.note{top:26%;font-size:clamp(18px,2.6vw,38px)} @media(max-width:700px){#conditions{display:none}#msg.note{top:32%}} #msg.note{top:25%;font-size:clamp(19px,2.4vw,40px)}
+#main h1{letter-spacing:-.038em}
+#main h1 span{padding-left:.035em}
+@media(max-width:700px){#msg.note{top:36%}.brand{letter-spacing:1.3px}}
+@media(max-height:560px){#msg.note{top:34%}#conditions{display:none}}
+</style></head><body>
+<canvas id="view"></canvas><div class="fill" id="shade"></div>
+<div id="menu" class="fill">
+<div class="brand"><div class="logo"><i></i><i></i><i></i></div>Contrarrelógio</div>
+<div id="main"><div class="small">Edição ferrugem  •  Santa Catarina</div>
+<h1>FUSCA<span>RUN</span></h1>
+<div id="infoRow"><div><label>Percurso</label><b>3,20 km</b></div><div><label>Ouro</label><b>1:25,000</b></div><div><label>Recorde</label><b id="best">—</b></div></div>
+<div id="launch"><div id="colors"><label>Lataria</label></div><div class="actions">
+<button class="primary" id="start">Correr <svg viewBox="0 0 24 24"><path d="m6 5 7 7-7 7m8-14 7 7-7 7"/></svg></button>
+<button class="soft" id="lan">Em rede</button><button class="soft" id="help">Como jogar</button></div></div></div>
+<div id="keybar"><span class="keyrow"><kbd>W</kbd><kbd>S</kbd> Pedais</span><span class="keyrow"><kbd>A</kbd><kbd>D</kbd> Direção</span><span class="keyrow"><kbd>C</kbd> Câmera</span><span class="keyrow"><kbd>Esc</kbd> Pausa</span></div>
+<div id="routeName"><svg viewBox="0 0 24 24"><path d="M2 19 10 5l4 7 3-4 6 11ZM7 11l3 2 2-2"/></svg> Serra do Poente</div></div>
+<div id="hud" class="fill" hidden>
+<div id="labels"></div><aside id="rank" hidden></aside>
+<div id="timerBox"><div class="hint">Tempo</div><div id="timer">0:00,000</div><small id="target"></small></div>
+<div id="progress"><div id="distance"><span id="sector">Setor 1 / 4</span><b id="remain"></b></div><div id="track"><div id="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div>
+<div id="pace" hidden><svg id="arrow" viewBox="0 0 24 24"><path d="M5 21v-7q0-7 7-7h8m-5-5 5 5-5 5"/></svg><span id="turn"></span></div>
+<canvas id="navMap" width="360" height="400"></canvas>
+<div id="speedBox"><span id="gear">1</span><span id="speed">0</span><div id="rpm"><i id="rev"></i></div><label>km/h</label></div><div id="msg"></div>
+</div>
+<div id="touch" hidden><div><button data-k="KeyA" aria-label="Esquerda">◀</button><button data-k="KeyD" aria-label="Direita">▶</button></div><div><button data-k="KeyS">FREIO</button><button data-k="KeyW">GÁS</button></div></div>
+<div class="fill" id="flash"></div>
+<div id="corner">
+<button class="circle" id="detail" title="Alternar qualidade automática e alta (G)" aria-pressed="false">HD</button>
+<button class="circle" id="cam" title="Trocar câmera (C)" hidden><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button class="circle" id="sound" title="Som (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button class="circle" id="full" title="Tela cheia (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+<button class="circle" id="pause" title="Pausar (Esc)" hidden><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14"/></svg></button>
+</div>
+<div id="overlay" class="fill veil" hidden><div class="panel" id="panel"></div></div>
+<div id="loading" class="fill"><div><b>FUSCA<span class="accent">RUN</span></b><p id="status">Preparando a pista…</p></div></div>
+<script>!!three!!</script><script>
+'use strict';
+const assets=!!assets!!;
+!!code!!
+</script></body></html>
+
+
