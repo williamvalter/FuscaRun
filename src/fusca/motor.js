@@ -102,7 +102,7 @@ function driveBoxer(e,on,t,target){
   for(let o of m.others)target(o.level,0,.016);
   return
  }
- let grid=state==='count',gas=grid?Number(!!(driveKeys.KeyW||driveKeys.ArrowUp)):drive;
+ let grid=state==='count',gas=grid?Number(!!throttle()):drive;
  const shifting=shiftTimer>0,load=shifting?.08:gas;
  let rpm=grid?865+gas*2340:boxerRPM(v,gear,gas);
  rpm+=sin(since*7.4)*14+sin(since*18.9)*6+sin(since*3.23)*22;

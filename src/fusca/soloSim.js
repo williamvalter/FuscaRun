@@ -11,6 +11,9 @@ function soloGrid(level,round,paint,crossing){
  let [a,b]=[3,1,4].filter(i=>i!==paint);
  let players=[driver(1,'Você',paint,0),driver(2,'Bia',a,-2.78),driver(3,'Rafa',b,2.78)];
  players[1].s=players[2].s=4.5;
+ return makeRace(round, level, players, crossing)
+}
+function makeRace(round, level, players, crossing){
  return {me:1,round,level,players,crossing:crossing.slice(),walk:Array(5).fill(0),falls:Array(5).fill(null),gates:[86,378,686,1000,1284,1530,1850,2080,2400,2630,2880,3088],time:-3,partial:0,serial:0,waves:[],cooldown:{},placed:0}
 }
 function launchPower(r,d,sign){
@@ -162,7 +165,7 @@ function contactSolo(r,a,b){
  let speed=max(closing,min(sliding*.26,4.5)),impulse=max(0,closing)*(.5+.17*exp(-max(0,closing)*.08));
  a.vx=clamp(a.vx-impulse*nx,-13,13);b.vx=clamp(b.vx+impulse*nx,-13,13);
  a.v=clamp(a.v-impulse*ns,0,56);b.v=clamp(b.v+impulse*ns,0,56);
- let pair=a.id*10+b.id;
+ let pair=a.id+'-'+b.id;
  if(speed<.34||r.cooldown[pair]>r.time)return;
  r.cooldown[pair]=r.time+.62;
  let f=clamp(.065+speed*.071,.07,1);
@@ -172,24 +175,27 @@ function contactSolo(r,a,b){
  a.v*=1-.085*f;b.v*=1-.085*f;a.yaw-=nx*f*.12;b.yaw+=nx*f*.12;a.contacts++;b.contacts++;
  dent(a,'BATIDA  ·  '+b.name,f,nx,.57*armA+.43*ns);dent(b,'BATIDA  ·  '+a.name,f,-nx,.57*armB-.43*ns)
 }
-function soloStep(r,keys){
+function soloStep(r,keys,inputs=null){
  r.time+=fixed;if(r.time<.00001)return;
  for(let i=r.waves.length-1;i>=0;i--){
-  let w=r.waves[i],p=r.players[w.to-1];
-  if(p.finish||r.time>w.arrive+1.24){r.waves.splice(i,1);continue}
+  let w=r.waves[i],p=r.players.find(driver=>driver.id===w.to);
+  if(!p||p.finish||r.time>w.arrive+1.24){r.waves.splice(i,1);continue}
   if(w.hit||r.time<w.arrive)continue;
   p.v*=w.kind===1?.7:.885;p.shock=max(p.shock,.47);
   if(w.kind===2){let sign=p.x<0?1:-1;p.dizzy=r.time+1.08;p.spin=.68*sign;p.vx=clamp(p.vx*.44+sign*4.6,-p.v*.36,p.v*.36)}
   w.hit=true
  }
- for(let d of r.players)if(d.id!==1&&!d.finish)cpu(r,d);
+ if(!inputs)for(let d of r.players)if(d.id!==1&&!d.finish)cpu(r,d);
  let arrived=false;
  for(let d of r.players){
   if(d.finish)continue;
-  if(d.id===1)moveSolo(r,d,+(!!(keys.KeyW||keys.ArrowUp)),!!(keys.KeyS||keys.ArrowDown),!!keys.Space,Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)));
+  if(inputs){
+   const mask=inputs.get(d.id)||0;
+   moveSolo(r,d,mask&1,!!(mask&2),!!(mask&16),Number(!!(mask&8))-Number(!!(mask&4)));
+  }else if(d.id===1)moveSolo(r,d,+(!!(keys.KeyW||keys.ArrowUp)),!!(keys.KeyS||keys.ArrowDown),!!keys.Space,Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)));
   else moveSolo(r,d,d.go,d.slow,false,d.wheel||0);
   if(d.finish)arrived=true
  }
  if(arrived)for(let d of r.players.filter(d=>d.finish&&!d.place).sort((a,b)=>a.finish-b.finish||a.id-b.id))d.place=++r.placed;
- for(let pass=0;pass<2;pass++)for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)contactSolo(r,r.players[i],r.players[j])
+ for(let pass=0;pass<2;pass++)for(let i=0;i<r.players.length;i++)for(let j=i+1;j<r.players.length;j++)contactSolo(r,r.players[i],r.players[j])
 }

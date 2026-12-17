@@ -25,7 +25,7 @@ function unloadSolo(){
  if(net){clearCars(net);net=null}
 }
 function start(){
- unloadSolo();reset();shuffleHerd();soundSetup();
+ landscape();unloadSolo();reset();shuffleHerd();soundSetup();
  const r=soloGrid(difficulty,++soloRound,paintIndex,crossings);
  net={data:r,self:r.players[0],remotes:new Map(),order:[],stamp:Infinity};
  state='count';mode(true);s=0;x=cameraSide=0;countdown=3;prev=performance.now();
@@ -34,6 +34,7 @@ function start(){
  soloBoard(net,r);beep(525,.2,.18);hud();draw(.016)
 }
 function sendAction(action){
+ if(net.online){roomAction(net,action);return}
  const warning=launchPower(net.data,net.self,action==='ahead'?1:-1);
  if(warning)message(warning,1.05)
 }
@@ -51,8 +52,10 @@ function soloBoard(n,r){
 }
 function netUpdate(dt){
  const n=net,r=n.data;
+ if(n.online){readGrid(dt);return}
+ const keys={...driveKeys,KeyW:throttle()};
  r.partial+=dt;
- while(r.partial>=fixed&&!n.self.finish){r.partial-=fixed;soloStep(r,driveKeys)}
+ while(r.partial>=fixed&&!n.self.finish){r.partial-=fixed;soloStep(r,keys)}
  readGrid(dt);
  if(n.self.finish){soloFinish(n,r);return}
  soloBoard(n,r)
@@ -66,13 +69,14 @@ function soloFinish(n,r){
  for(let t=0;t<24000&&r.placed<3;t++)soloStep(r,{});
  const final=r.players.slice().sort((a,b)=>(a.place||4)-(b.place||4));
  const rows=final.map((d,i)=>rowHTML(d,i,d.finish?format(d.finish):'Não terminou')).join('');
- screen('Serra do Poente  /  '+levels[difficulty].name,n.self.place===1?'VITÓRIA!':n.self.place+'º LUGAR',
+ showPanel('Serra do Poente  /  '+levels[difficulty].name,n.self.place===1?'VITÓRIA!':n.self.place+'º LUGAR',
   '<div id="grid">'+rows+'</div><p class="netText">'+(record?'Novo recorde pessoal':'Recorde pessoal')+'  ·  '+format(best)+' &nbsp; / &nbsp; Máxima de '+round(topSpeed*3.6)+' km/h</p>',
   [['Revanche',start],['Mudar dificuldade',menu]])
 }
 function pause(){
+ if(net?.online){netPause();return}
  if(state==='pause'){state=resumeState;disableOverlay();$('touch').hidden=false;prev=performance.now();document.activeElement.blur();soundSetup();audio();return}
  if(!active())return;
  resumeState=state;state='pause';
- screen('Corrida solo  /  '+levels[difficulty].name,'PAUSA','<p>'+format(clock)+'  ·  '+round(lengthM-s)+' m até a chegada</p>',[['Continuar',pause],['Reiniciar',start],['Mudar dificuldade',menu]])
+ showPanel('Corrida solo  /  '+levels[difficulty].name,'PAUSA','<p>'+format(clock)+'  ·  '+round(lengthM-s)+' m até a chegada</p>',[['Continuar',pause],['Reiniciar',start],['Mudar dificuldade',menu]])
 }

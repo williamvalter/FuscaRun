@@ -8,10 +8,10 @@ function initLan(){
 function networkMenu(){
  state='network';
  if(!lanBuild){
- screen('FuscaRun  /  2 a '+colors.length+' pilotos','EM REDE','<p>Para abrir uma sala no Windows, extraia o pacote <b>FuscaRun-Rede.zip</b> e abra <b>FuscaRun.exe</b>. O jogo vai abrir no navegador.</p><p>Se um amigo já abriu a sala, acesse o link que ele enviou na mesma rede local.</p>',[['Voltar',menu]]);
+ showPanel('FuscaRun  /  2 a '+colors.length+' pilotos','EM REDE','<p>Para abrir uma sala no Windows, extraia o pacote <b>FuscaRun-Rede.zip</b> e abra <b>FuscaRun.exe</b>. O jogo vai abrir no navegador.</p><p>Se um amigo já abriu a sala, acesse o link que ele enviou na mesma rede local.</p>',[['Voltar',menu]]);
  return
  }
- screen('FuscaRun  /  2 a '+colors.length+' pilotos','EM REDE','<label for="nick">Nome do piloto</label><input id="nick" maxlength="16" autocomplete="off" placeholder="Seu nome"><div id="warn" role="alert"></div><p class="netText">Seu nome aparece acima do Fusca para os outros pilotos e no ranking da corrida. A primeira pessoa a entrar controla a largada.</p>',[['Entrar na sala',joinRoom],['Modo solo',menu]]);
+ showPanel('FuscaRun  /  2 a '+colors.length+' pilotos','EM REDE','<label for="nick">Nome do piloto</label><input id="nick" maxlength="16" autocomplete="off" placeholder="Seu nome"><div id="warn" role="alert"></div><p class="netText">Seu nome aparece acima do Fusca para os outros pilotos e no ranking da corrida. A primeira pessoa a entrar controla a largada.</p>',[['Entrar na sala',joinRoom],['Modo solo',menu]]);
  try{$('nick').value=localStorage.getItem('fuscarun.nick')||''}catch{}
  $('nick').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')joinRoom();if(e.key==='Escape')menu()};
  $('nick').focus();$('nick').select()
@@ -20,14 +20,14 @@ function joinRoom(){
  if(net)return;
  let name=$('nick').value.trim().replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
  if(!name){txt('warn','Digite um nome para entrar.');return}
- soundSetup();
+ landscape();soundSetup();
  let key=Array.from(crypto.getRandomValues(new Uint8Array(16)),i=>i.toString(16).padStart(2,'0')).join('');
  net={key,name,action:'join',color:paintIndex,remotes:new Map(),round:0,last:performance.now(),panel:'',order:[],timer:null};
  $('nick').disabled=true;document.querySelectorAll('#panel button').forEach(e=>e.disabled=true);
  txt('warn','Entrando…');exchange(net)
 }
 function packet(n,action){
- const k=driveKeys,keys=(k.KeyW||k.ArrowUp?1:0)|(k.KeyS||k.ArrowDown?2:0)|(k.KeyA||k.ArrowLeft?4:0)|(k.KeyD||k.ArrowRight?8:0)|(k.Space?16:0);
+ const k=driveKeys,keys=(throttle()?1:0)|(k.KeyS||k.ArrowDown?2:0)|(k.KeyA||k.ArrowLeft?4:0)|(k.KeyD||k.ArrowRight?8:0)|(k.Space?16:0);
  return [n.key,action,keys,n.color,n.name].join('|')
 }
 function sendAction(action){
@@ -80,10 +80,10 @@ function netPause(){
  if(!net||!active())return;
  net.confirm=!net.confirm;
  if(!net.confirm){disableOverlay();$('touch').hidden=false;return}
- screen('FuscaRun  /  Em rede','SAIR DA PISTA?','<p>A corrida continua para todos enquanto esta tela estiver aberta.</p>',[['Continuar',netPause],['Sair da sala',()=>leaveRoom()]])
+ showPanel('FuscaRun  /  Em rede','SAIR DA PISTA?','<p>A corrida continua para todos enquanto esta tela estiver aberta.</p>',[['Continuar',netPause],['Sair da sala',()=>leaveRoom()]])
 }
 function rowHTML(d,i,right){
- return '<div data-id="'+d.id+'" class="pilot'+(d.id===net.data.me?' mine':'')+'" style="--car:'+lanColor(d.color)+'"><strong>'+(i+1)+'º</strong><span dir="auto">'+d.name+'</span><em>'+right+'</em></div>'
+ return '<div data-id="'+d.id+'" class="pilot'+(d.id===net.data.me?' mine':'')+'" style="--car:'+lanColor(d.color)+'"><strong>'+(i+1)+'º</strong><span dir="auto">'+escapeName(d.name)+'</span><em>'+right+'</em></div>'
 }
 function setBoard(id,html){
  let el=$(id);if(el._last!==html){el.innerHTML=html;el._last=html}
@@ -93,10 +93,9 @@ function lobby(n,r){
  if(n.panel!=='lobby'+host){
  n.panel='lobby'+host;clearCars(n);state='network';mode(false);reset();carPaint(paintIndex);audio();
  try{localStorage.setItem('fuscarun.nick',n.name)}catch{}
- screen('FuscaRun  /  Serra do Poente','SALA LOCAL','<label for="invite">Convide amigos na mesma rede</label><div id="share"><input id="invite" readonly><button id="copy">Copiar</button></div><div id="grid"></div><p class="netText" id="waiting"></p><p class="netText">W ou ↑ acelera · A e D viram · S freia · C troca a câmera. Passe nos símbolos para pegar um poder. E mira à frente e Q mira atrás. No celular, toque em Frente ou Atrás.</p>',[...(host?[['Dar largada',()=>sendAction('start')]]:[]),['Sair da sala',()=>leaveRoom()]]);
- $('invite').value=location.origin+location.pathname;
- $('invite').onclick=()=>$('invite').select();
- $('copy').onclick=()=>{$('invite').select();let ok=false;try{ok=document.execCommand('copy')}catch{}txt('copy',ok?'Copiado':'Ctrl+C');setTimeout(()=>{if($('copy'))txt('copy','Copiar')},1700)}
+ showPanel('FuscaRun  /  Serra do Poente',n.code?'SALA '+n.code:'SALA LOCAL',invitePanel(n)+'<div id="grid"></div><p class="netText" id="waiting"></p>',[...(host?[['Dar largada',()=>{landscape();sendAction('start')}]]:[]),['Sair da sala',()=>leaveRoom()]]);
+ setupInvite(n);
+ 
  }
  setBoard('grid',r.players.map((d,i)=>rowHTML(d,i,(d.id===r.me?'Você · ':'')+(d.id===r.host?'Organizador':colors[d.color][0]))).join(''));
  txt('waiting',r.players.length+' / '+colors.length+' pilotos   ·   '+(host?(r.players.length>1?'Pode dar a largada.':'Aguardando mais um piloto…'):'Aguardando a largada de '+r.players[0].name+'…'));
@@ -107,7 +106,7 @@ function standings(n,r){
  if(n.panel!==kind){
  state='finish';n.confirm=false;$('hud').hidden=true;audio();
  if(!n.panel)beep(850,.63,.2);n.panel=kind;
- screen('FuscaRun  /  Serra do Poente',r.complete?'RESULTADO':'CHEGADA','<div id="grid"></div><p class="netText" id="summary"></p><p class="netText">'+(r.complete?host?'Volte à sala para organizar outra corrida.':'Aguarde o organizador voltar à sala.':'Aguardando os outros pilotos…')+'</p>',[...(r.complete&&host?[['Voltar à sala',()=>sendAction('reset')]]:[]),['Sair da sala',()=>leaveRoom()]]);
+ showPanel('FuscaRun  /  Serra do Poente',r.complete?'RESULTADO':'CHEGADA','<div id="grid"></div><p class="netText" id="summary"></p><p class="netText">'+(r.complete?host?'Volte à sala para organizar outra corrida.':'Aguarde o organizador voltar à sala.':'Aguardando os outros pilotos…')+'</p>',[...(r.complete&&host?[['Voltar à sala',()=>sendAction('reset')]]:[]),['Sair da sala',()=>leaveRoom()]]);
  }
  setBoard('grid',n.order.map((d,i)=>rowHTML(d,i,d.finish?format(d.finish):round(lengthM-d.s)+' m restantes')).join(''));
  txt('summary',(n.self.place===1?'Vitória de '+n.self.name+'!':'Você chegou em '+n.self.place+'º lugar.')+'  ·  '+n.self.contacts+' colisões entre carros. Vale a ordem de chegada, sem acréscimo de tempo.')
@@ -234,7 +233,7 @@ function netUpdate(dt){
  let [a,b]=estimate(d);
  s=abs(a-s)>5?a:damp(s,a,52,dt);x=damp(x,b,51,dt);
  v=d.v;vx=d.vx;steer=d.steer;yaw=d.yaw;bank=d.bank;pitch=d.pitch;gear=d.gear;railSide=d.rail;
- rev=state==='count'&&(driveKeys.KeyW||driveKeys.ArrowUp)?.65:d.rev;
+ rev=state==='count'&&throttle()?.65:d.rev;
  drive=d.drive;braked=d.skid;shiftTimer=d.shift;stop=d.brake;
  clock=max(0,t);topSpeed=max(topSpeed,v);bump=max(0,bump-dt*2.9,d.shock);
  let next=min(4,1+floor(s/800));if(next!==sector){sector=next;message('SETOR 0'+sector,.9)}

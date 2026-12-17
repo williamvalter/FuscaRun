@@ -1,0 +1,170 @@
+#roomCode {
+ display:block; width:100%; margin:8px 0 12px; padding:12px 16px;
+ font:600 19px Text; letter-spacing:3px; color:white; text-transform:uppercase;
+ border:1px solid #ffffff50; border-radius:5px; background:#0c171dcb;
+ outline-color:var(--orange); user-select:text; touch-action:manipulation;
+}
+#invitation {display:flex; align-items:center; gap:18px}
+.inviteDetails {flex:1; min-width:0}
+#qr:not(:empty) {padding:5px; background:white; border-radius:6px}
+#qr svg {display:block; width:118px; height:118px; stroke:none; fill:initial}
+#panel:has(#grid) h2 {font-size:clamp(32px,7vw,62px); letter-spacing:.01em}
+#panel {overscroll-behavior:contain; -webkit-overflow-scrolling:touch; max-height:94dvh}
+#panel h2 {font-size:min(11vw,68px)}
+#launch .actions button {min-width:0; padding-inline:9px; font-size:clamp(12px,1vw,16px); gap:7px}
+#launch .actions #lan {flex:1.45}
+#launch .actions #help {flex:1.2}
+#launch .actions #start {flex:1}
+#ability small {font:600 12px Text; color:#c8cdd0}
+#ability .inRange small {color:var(--charge)}
+#autoGas,#rotate {display:none}
+@media (max-height:500px) and (orientation:landscape) {
+ #panel {padding:5px 10px 10px; width:min(625px,93vw)}
+ #panel h2,#panel:has(#grid) h2 {font-size:clamp(28px,9vh,44px); margin:5px 0 10px}
+ #panel .small {display:none}
+ #panel .actions {margin-top:10px; gap:8px}
+ #panel .actions button {min-height:42px; font-size:13px}
+ #nick,#roomCode {padding:7px 12px; margin:3px 0 7px; font-size:16px}
+ #panel .netText {font-size:14px; margin:6px 0}
+ #grid {margin-top:8px; gap:3px}
+ #grid .pilot {padding:4px 9px; font-size:15px}
+ #grid:has(.pilot:nth-child(3)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #grid .pilot em {font-size:12px}
+ #qr svg {width:98px; height:98px}
+}
+@media (max-width:460px) {
+ #invitation {gap:10px}
+ #qr svg {width:96px; height:96px}
+ #panel #invite {font-size:16px}
+ #panel .actions button {padding-inline:12px}
+ #launch .actions button {padding:0 5px; letter-spacing:.45px; font-size:clamp(10px,3vw,13px)}
+}
+body.mobile {
+ --edgeL:max(14px,env(safe-area-inset-left));
+ --edgeR:max(14px,env(safe-area-inset-right));
+ --base:max(12px,env(safe-area-inset-bottom));
+ --pedal:clamp(58px,18vh,90px);
+ --controlWidth:clamp(69px,10vw,104px);
+ --pair:calc(var(--controlWidth)*2 + 9px);
+ -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
+}
+.mobile #menu {padding-inline:max(5vw,var(--edgeL)) var(--edgeR)}
+.mobile #keybar,.mobile #routeName {display:none}
+.mobile #corner {top:max(9px,env(safe-area-inset-top)); right:var(--edgeR); gap:6px}
+.mobile .circle {width:38px; height:38px}
+.mobile #touch {
+ display:flex; left:var(--edgeL); right:var(--edgeR); bottom:var(--base);
+ align-items:end; z-index:3;
+}
+.mobile #touch div {gap:9px}
+.mobile #touch button {
+ width:var(--controlWidth); height:var(--pedal); border-radius:15px;
+ background:#08131ed9; border:1px solid #ffffff80; font:700 20px Race;
+ box-shadow:inset 0 -3px #0004; touch-action:none; backdrop-filter:none;
+}
+.mobile #touch #steering button {font-size:25px}
+.mobile #touch #pedals button[data-k="KeyW"] {background:#203b24eb; border-color:#deff73}
+.mobile #touch #pedals button[data-k="KeyS"] {background:#511e18e0; border-color:#ff9c83}
+.mobile #touch button.pressed,.mobile #touch #pedals button.pressed {
+ background:var(--orange); color:white; transform:translateY(2px);
+}
+.mobile #touch #autoGas {
+ display:flex; left:0; bottom:calc(var(--pedal) + 9px); position:absolute;
+ width:var(--pair); height:42px; font:600 14px Text; border-radius:12px;
+}
+.mobile #autoGas:before {content:''; width:9px; height:9px; background:#899396; border-radius:50%}
+.mobile #touch #autoGas[aria-pressed=true] {color:var(--lime); border-color:#deff7388}
+.mobile #autoGas[aria-pressed=true]:before {background:var(--lime); box-shadow:0 0 8px #deff7380}
+.mobile #ability {
+ display:grid; grid-template-columns:1fr 1fr; gap:5px 9px; width:var(--pair);
+ transform:none; left:auto; right:var(--edgeR); bottom:calc(var(--base) + var(--pedal) + 9px);
+ background:none; padding:0; border:none; box-shadow:none;
+}
+.mobile #ability #typePower {
+ grid-area:1 / 1 / 2 / 3; font:700 17px Race; text-align:center;
+ background:#08131ed9; border-radius:6px; letter-spacing:1.5px; padding:2px 8px;
+}
+.mobile #ability button {
+ flex-direction:column; justify-content:center; height:clamp(54px,16vh,80px); gap:2px;
+ font:700 19px Race; text-transform:uppercase; background:#0c1824df; border:1px solid #ffffff70;
+ border-radius:13px; touch-action:none; padding:1px; color:#e5ebee;
+}
+.mobile #ability b {display:none}
+.mobile #ability button.inRange {background:var(--charge); color:#08131e; border-color:white}
+.mobile #ability .inRange small {color:#08131e}
+.mobile #ability button:active {transform:scale(.96)}
+.mobile #ability small {text-transform:none; font-size:13px}
+.mobile #timerBox {left:var(--edgeL); top:max(9px,env(safe-area-inset-top))}
+.mobile #speedBox {
+ right:auto; left:50%; transform:translateX(-50%); bottom:var(--base); min-width:0;
+ background:#08131ec9; padding:3px 10px; border-radius:8px; white-space:nowrap;
+}
+.mobile #speed {font-size:32px}
+.mobile #gear {font-size:15px; margin-right:7px; padding:0 4px; vertical-align:4px; border-width:1px}
+.mobile #speedBox label {letter-spacing:0; margin-left:5px; font-size:11px}
+.mobile #rpm,.mobile #rank,.mobile #conditions,.mobile #timerBox .hint {display:none}
+.mobile #timer {font-size:26px}
+.mobile #timerBox small {margin-top:2px; font-size:13px; max-width:27vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mobile #integrity {margin-top:5px; font-size:10px; position:static; width:100px}
+.mobile #navMap {left:var(--edgeL); bottom:calc(var(--base) + var(--pedal) + 52px); width:min(22vh,100px)}
+body.mobile.racing #hud #msg.note:not(:empty),body.mobile.racing #hud:has(#ability:not([hidden])) #msg.note:not(:empty) {
+ top:auto!important; bottom:calc(var(--base) + 43px); font-size:15px; max-width:39vw;
+ white-space:normal; overflow-wrap:anywhere; padding:3px 7px;
+}
+.mobile .tag {font-size:12px; padding:3px 5px; gap:4px}
+.mobile .tag b {font-size:14px}
+@media (orientation:landscape) {
+ .mobile #progress {top:10px; left:31%; width:32%}
+ .mobile #track {margin:5px 0; height:3px}
+ .mobile #distance {font-size:11px}
+ .mobile #pace {top:43px; padding:3px 7px; font-size:11px}
+ .mobile #pace svg {width:19px; height:19px}
+ .mobile #main {width:min(465px,56vw); margin-top:6vh}
+ .mobile #launch {width:100%}
+ .mobile #colors {justify-content:space-between; gap:4px}
+ .mobile #colors button {width:clamp(18px,2.8vw,26px)}
+ .mobile #launch .actions {gap:6px}
+ .mobile #launch .actions button,.mobile #levels button {min-height:40px}
+ .mobile #launch .actions button {letter-spacing:.3px; padding:0 4px}
+ .mobile #main h1 {font-size:min(16vh,12vw)}
+ .mobile #infoRow {margin:2vh 0}
+ .mobile #colors {margin:2vh 0 3vh}
+ .mobile .brand {left:max(5vw,var(--edgeL))}
+}
+@media (orientation:landscape) and (max-height:350px) {
+ .mobile #main {margin:0; width:min(400px,61vw)}
+ .mobile #infoRow,.mobile .brand,.mobile #navMap,.mobile #levelLabel {display:none}
+ .mobile #levels {margin:9px 0}
+ .mobile #main h1 {font-size:16vh}
+ .mobile #colors {margin:12px 0}
+ .mobile #touch #autoGas {height:36px}
+ .mobile #detail {display:none}
+ .mobile #progress {width:28%}
+ .mobile #ability #typePower {font-size:14px}
+}
+@media (orientation:portrait) {
+ body.mobile {--controlWidth:min(20vw,88px); --pedal:clamp(56px,9vh,84px)}
+ .mobile #touch #rotate {
+  display:flex; position:fixed; top:21%; left:50%; transform:translateX(-50%); width:max-content;
+  height:36px; padding:0 12px; font:600 13px Text; border-radius:18px;
+ }
+ body.mobile #progress {left:var(--edgeL); top:12%; width:calc(100% - var(--edgeR) - var(--edgeL))}
+ body.mobile #pace {top:calc(21% + 43px); white-space:nowrap; padding:3px 7px; font-size:12px}
+ .mobile #speedBox {bottom:calc(var(--base) + var(--pedal) + 140px)}
+ .mobile #navMap {display:none}
+ body.mobile.racing #hud #msg.note:not(:empty),body.mobile.racing #hud:has(#ability:not([hidden])) #msg.note:not(:empty) {
+  bottom:calc(var(--base) + var(--pedal) + 184px); max-width:88vw;
+ }
+ .mobile #menu .small {font-size:0; gap:0}
+ .mobile #menu .small:before {display:none}
+ .mobile #menu .small:after {content:'Gire o celular para jogar de lado'; font-size:11px; letter-spacing:1px}
+ .mobile #corner {gap:4px}
+ .mobile #corner .circle {height:33px; width:33px}
+ .mobile #colors {justify-content:space-between; gap:5px}
+ .mobile #colors button {width:min(6.4vw,27px)}
+ .mobile #launch {bottom:max(4vh,env(safe-area-inset-bottom))}
+}
+@media (max-width:370px) {
+ .mobile #detail {display:none}
+ .mobile #levels button {gap:4px; font-size:13px}
+}

@@ -11,32 +11,37 @@ def replace(text,a,b,new):return text.replace(part(text,a,b),new,1)
 base=read('pack.py')
 network=read('network.js')
 render=network[network.index('// Bake fixed parts'):]
-render=replace(render,'function estimate','function netUpdate','function estimate(d){return [d.s,d.x]}\n')
-render=render.replace('function netUpdate','function readGrid').replace('r.time+clamp((performance.now()-n.stamp)/1000,0,.15)','r.time').replace('s=abs(a-s)>5?a:damp(s,a,52,dt);x=damp(x,b,51,dt);','s=a;x=b;').replace('o.s=abs(a-o.s)>5?a:damp(o.s,a,52,dt);o.x=damp(o.x,b,51,dt);','o.s=a;o.x=b;')
-netcode=part(network,'let net=null','function initLan')+part(network,'function dropCar','function notifyLeave')+part(network,'function rowHTML','function lobby')+render
+render=render.replace('function netUpdate','function readGrid')
+netcode=(part(network,'let net=null','function initLan')+
+         part(network,'function dropCar','function notifyLeave')+
+         part(network,'function netPause','// Bake fixed parts')+render)
 logic=replace(read('logic.js'),'function update(dt)','function drawTrack','')
 logic=replace(logic,'if(net)netUpdate(dt);','if(active()){hud();audio()}','netUpdate(dt);')
 ev=read('events.js')
 ev=replace(ev,'function start(){','function menu(){','').replace("state='menu';reset();","unloadSolo();state='menu';reset();")
 ev=replace(ev,'function endRace','let resumeState','')
 ev=replace(ev,'function pause(){','function help()','')
-ev=replace(ev,"screen('Contrarrelógio",'<ul><li>',"""screen('Corrida solo','COMO JOGAR',`<p>Vença Bia e Rafa na Serra do Poente, uma pista de 3,20 km inspirada em Santa Catarina. A ordem de chegada decide a classificação. O jogo salva seu melhor tempo por dificuldade neste navegador.</p>
+ev=replace(ev,"showPanel('Contrarrelógio",'<ul><li>',"""showPanel('Corrida solo','COMO JOGAR',`<p>Vença Bia e Rafa na Serra do Poente, uma pista de 3,20 km inspirada em Santa Catarina. A ordem de chegada decide a classificação. O jogo salva seu melhor tempo por dificuldade neste navegador.</p>
  <ul><li><kbd>E</kbd> usar poder à frente &nbsp; <kbd>Q</kbd> usar poder atrás</li></ul>""")
 ev=replace(ev,'<p>São cinco travessias','<details><summary>Créditos',"""<p>Passe pelos símbolos na pista. O <b>Pulso</b> reduz a velocidade do rival e o <b>Vórtice</b> faz o carro derrapar. Você pode atingir o rival mais próximo a até 180 m na direção escolhida.</p>
- <p>Desvie das vacas, freie antes das curvas e reduza a velocidade na chuva. Batidas danificam o Fusca e reduzem a potência. No celular, use a tela na horizontal.</p>
+ <p>Desvie das vacas, freie antes das curvas e reduza a velocidade na chuva. Batidas danificam o Fusca e reduzem a potência. Deite o celular e use Auto para manter o gás. Toque em Frente ou Atrás para disparar. No multiplayer, mantenha a aba do organizador aberta durante a corrida.</p>
  """)
-ev=replace(ev,"if(e.target.tagName==='INPUT'","if(e.altKey","")
-ev=ev.replace('if(active()&&!net)pause()', 'if(active())pause()').replace('document.hidden&&active()&&!net','document.hidden&&active()')
-ev=ev.replace('initLan();','initLevels();').replace('best=Number(localStorage.getItem(storeKey))||0;','').replace("const storeKey='fuscarun.record.v2';","")
+ev=ev.replace("if(net&&(!active()", "if(net?.online&&(!active()")
+ev=ev.replace("if(e.target.tagName==='INPUT'||(state==='network'&&!net))return;", "if(e.target.tagName==='INPUT'||state==='network')return;")
+ev=ev.replace('if(active()&&!net)pause()', 'if(active()&&!net?.online)pause()').replace('document.hidden&&active()&&!net','document.hidden&&active()&&!net?.online')
+ev=ev.replace('initLan();','initLevels();initRooms();').replace('best=Number(localStorage.getItem(storeKey))||0;','').replace("const storeKey='fuscarun.record.v2';","")
 ev=ev.replace("if((k==='Space'||k==='Enter')&&document.activeElement.tagName==='BUTTON'&&!active())return;","if((k==='Space'||k==='Enter')&&document.activeElement.tagName==='BUTTON'&&!active()&&!(k==='Enter'&&document.activeElement.closest('#levels,#colors')))return;")
-powers=read('powers.js').replace('r.time+clamp((performance.now()-net.stamp)/1000,0,.11)','r.time')
+powers=read('powers.js')
 game={'network':netcode,'events':ev,'logic':logic,'powers':powers,'cattle':replace(read('cattle.js'),'function livestock','function cattleFrame',''),'impact':replace(read('impact.js'),'function strike','function bodyMotion','')}
-modules='road beetle forest cattle impact weather extras scene tunnel motor logic damage network ride valley stormfx powers soloSim soloUI events'.split()
+modules='road beetle forest cattle impact weather extras scene tunnel motor logic damage network ride valley stormfx powers soloSim soloUI mobile invite rooms events'.split()
 code='\n'.join(game[k] if k in game else read(k+'.js') for k in modules)
 page=read('serra.html').replace('FuscaRun — Edição Ferrugem','FuscaRun Solo — Serra do Poente').replace('Contrarrelógio','Corrida solo')
 page=page.replace('<label>Ouro</label><b>1:25,000</b>','<label>Rivais</label><b>Bia e Rafa</b>')
 page=page.replace('<div id="launch">','<div id="launch"><label id="levelLabel">Dificuldade</label><div id="levels" role="group" aria-labelledby="levelLabel"></div><div id="levelHint" aria-live="polite"></div>')
-page=page.replace('<button class="soft" id="lan">Em rede</button>','').replace('id="start">Correr','id="start">Correr')
+page=page.replace('id="lan">Em rede','id="lan">Multiplayer').replace('id="start">Correr','id="start">Solo')
+page=page.replace("connect-src 'none'", "connect-src https://0.peerjs.com wss://0.peerjs.com")
+page=page.replace('FuscaRun Solo — Serra do Poente','FuscaRun — Serra do Poente')
+page=page.replace('>Corrida solo</div>', '>Serra do Poente</div>')
 files=part(base,"files='","'.split()")[7:].split()
 sites=[list(map(int,group.split(','))) for group in re.findall(r'new\[\]\{([0-9,]+)\}',read('Race.cs').split('static readonly int[][] sites=')[1].split('};')[0])]
 assert len(sites)==5
@@ -67,11 +72,11 @@ decode="""function unpackTextures(files){
 """.replace('!!alphabet!!',json.dumps(alphabet))
 page=page.replace('const assets=!!assets!!;',decode+'const assets=unpackTextures(!!assets!!);')
 data=[embed(f) for f in files]
-license=read('three-license.txt')+'\n'+read('fontlicense.txt')
-page=page.replace('!!code!!',code).replace('!!license!!',license).replace('!!three!!',read('three.min.js')).replace('!!assets!!',json.dumps(data))
+license=read('peerjs-license.txt')+'\n'+read('qrcode-license.txt')+'\n'+read('three-license.txt')+'\n'+read('fontlicense.txt')
+page=page.replace('!!code!!',code).replace('!!license!!',license).replace('!!three!!',read('three.min.js')+'\n;'+read('qrcode.js')+'\n;'+read('peerjs.min.js')+'\n').replace('!!assets!!',json.dumps(data))
 for i in ['title.woff2','text.woff2']:page=page.replace('!!'+i+'!!',b64(i))
 page=page.replace('!!art!!',read('prompts.txt').split('</p><p>')[0]+'</p><p>'+read('art.txt'))
-page=page.replace('</style>',read('online.css')+read('solo.css')+'</style>')
+page=page.replace('</style>',read('online.css')+read('solo.css')+read('mobile.css')+'</style>')
 assert '!!art!!' not in page and "fetch('sync'" not in page
 Path('../../outputs/FuscaRun-Solo.html').write_text(page,encoding='utf-8')
 print(len(page))

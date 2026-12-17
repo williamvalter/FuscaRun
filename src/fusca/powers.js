@@ -24,9 +24,9 @@ function createPowerArt(){
   halo.scale.setScalar(2.45);root.add(halo);cells.push({root,mat,icons,core,halo,loops,lane})
  }
  let box=document.createElement('div');box.id='ability';box.hidden=true;
- box.innerHTML='<button id="rearPower"><b>Q</b> Atrás</button><div id="typePower"></div><button id="frontPower">Frente <b>E</b></button>';
+ box.innerHTML='<button id="rearPower"><b>Q</b> Atrás<small id="rearPowerRange"></small></button><div id="typePower"></div><button id="frontPower">Frente <b>E</b><small id="frontPowerRange"></small></button>';
  $('hud').appendChild(box);
- $('rearPower').onclick=()=>activatePower(false);$('frontPower').onclick=()=>activatePower(true)
+ bindPower('rearPower',false);bindPower('frontPower',true)
 }
 function activatePower(ahead){
  if(!net||!active()||net.confirm)return;
@@ -54,6 +54,7 @@ function powerFrame(){
   paintRoad(gate,l,.84,1.62,q.mat.color.r,q.mat.color.g,q.mat.color.b,.94)
  }
  $('ability').hidden=!power;
+ if(power)showTargets(r,d);
  if(power!==lastPower){
   if(power){
    message(abilities[power].toUpperCase()+' CARREGADO',.9);beep(644,.22,.14);beep(967,.41,.09);

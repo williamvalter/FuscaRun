@@ -32,7 +32,10 @@ G ou botão HD           Alternar entre qualidade automática e alta
 E                       Usar poder no piloto da frente
 Q                       Usar poder no piloto de trás
 Esc                     Opções de saída. A corrida em rede continua.
-No celular, use os botões da tela na horizontal.
+No celular, gire a tela para a horizontal. Auto ligado mantém a aceleração.
+Para reduzir, segure FREIO. Toque em Auto para controlar o GÁS manualmente.
+Ao pegar um poder, toque em FRENTE ou ATRÁS acima dos pedais. O botão
+iluminado indica a direção e a distância do rival ao alcance.
 
 PODERES EM REDE
 

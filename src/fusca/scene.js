@@ -24,7 +24,7 @@ function gates(){
 }
 function fit(){
  let w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();
- let density=forceDetail?min(max(1.22,devicePixelRatio||1),2,3200/max(w,h)):min(devicePixelRatio||1,1.65,2120/max(w,h))*quality;
+ let density=forceDetail?min(max(1.22,devicePixelRatio||1),2,3200/max(w,h)):min(devicePixelRatio||1,touchDevice?1.25:1.65,(touchDevice?1344:2120)/max(w,h))*quality;
  renderer.setPixelRatio(density);renderer.setSize(w,h,false)
 }
 function setup(){
@@ -32,12 +32,13 @@ function setup(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
  scene=new T.Scene();camera=new T.PerspectiveCamera(56,1,.065,1090);scene.fog=new T.FogExp2(0xb9a49a,.00355);
  hemi=new T.HemisphereLight(0xfff3e9,0x9c969f,1.74);scene.add(hemi);
- sun=new T.DirectionalLight(0xffd1a5,2.41);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ sun=new T.DirectionalLight(0xffd1a5,2.41);sun.castShadow=true;const shadowSize=touchDevice?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);
  Object.assign(sun.shadow.camera,{left:-29,right:29,bottom:-29,top:29,near:1,far:166});sun.shadow.camera.updateProjectionMatrix();
  sun.shadow.bias=-.000115;sun.shadow.normalBias=.014;scene.add(sun,sun.target);
  world=group(scene);trace();materials();forest();addSky();buildCar();gates();tunnel();setUpNature();
  for(let lo=-100;lo<lengthM+500;lo+=100)buildChunk(lo);
- setupRide();scenery();fit();window.onresize=()=>{fit();draw(.01)};
+ setupRide();scenery();fit();
+ window.onresize=()=>{clearControls();fit();draw(.01)};
 }
 function draw(dt){
  let p=at(s),menu=state==='menu'||state==='help',rate=v/56;
