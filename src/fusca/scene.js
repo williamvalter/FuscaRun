@@ -22,10 +22,16 @@ function gates(){
  let sign=mesh(new T.PlaneGeometry(.76,.95),plain(0xffffff,{map:t}),g);sign.position.set(0,1.547,.05)
  }
 }
+function autoRoom(){return net?.online && !forceDetail}
 function fit(){
  let w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();
- let density=forceDetail?min(max(1.22,devicePixelRatio||1),2,3200/max(w,h)):min(devicePixelRatio||1,touchDevice?1.25:1.65,(touchDevice?1344:2120)/max(w,h))*quality;
- renderer.setPixelRatio(density);renderer.setSize(w,h,false)
+ let limit=touchDevice?1344:autoRoom()?1600:2120;
+ let density=forceDetail?min(max(1.22,devicePixelRatio||1),2,3200/max(w,h)):min(devicePixelRatio||1,touchDevice?1.25:1.65,limit/max(w,h))*quality;
+ const size=min(renderer.capabilities.maxTextureSize,forceDetail?3072:touchDevice||autoRoom()?1024:2048);
+ if(size!==sun.shadow.mapSize.x){
+  sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)
+ }
+ renderer.setDrawingBufferSize(w,h,density)
 }
 function setup(){
  renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance',alpha:false});
@@ -46,7 +52,8 @@ function draw(dt){
  car.position.copy(origin);car.rotation.order='YXZ';car.rotation.set(atan(p.g),-p.a-yaw,p.b);
  for(let wh of tires){wh.holder.rotation.y=wh.front?-steer*.32:0;wh.tire.rotation.x=-s/.309}
  brakes.color.set(stop?0xff3931:0x710500);for(let g of redGlows)g.material.opacity=stop?.97:.44;
- for(let q of chunks)q.obj.visible=q.lo<s+438&&q.lo>s-157;
+ const ahead=autoRoom()? (quality<.8?250:335):438;
+ for(let q of chunks)q.obj.visible=q.lo<s+ahead&&q.lo>s-157;
  for(let q of gateList)q.obj.visible=q.s<s+342&&q.s>s-13;
  sun.target.position.copy(spot(s+16));sun.position.copy(sun.target.position).add(V(39,27,-67));
  let aim,ratio=camera.aspect,portrait=ratio<.96;

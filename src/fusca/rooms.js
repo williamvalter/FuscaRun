@@ -4,6 +4,10 @@ const roomPrefix = 'fuscarun-v1-';
 const validRoom = /^[A-HJ-NP-Z2-9]{6}$/;
 
 function initRooms() {
+ // Register after the handlers that update driveKeys in initUI.
+ queueMicrotask(() => {
+  for (const event of ['keydown','keyup','blur']) window.addEventListener(event,sendRoomKeys);
+ });
  $('lan').onclick = () => roomMenu();
  const invite = new URLSearchParams(location.hash.slice(1));
  const code = (invite.get('sala') || '').toUpperCase();
@@ -101,7 +105,7 @@ function connectRoom() {
    const connection = n.server = n.peer.connect(roomPrefix + code, {
     label:'fuscarun', reliable:true, serialization:'raw'
    });
-   connection.on('open', () => sendPacket(connection, {join:name, color:paintIndex}));
+   connection.on('open', () => sendPacket(connection, {join:name, color:paintIndex, compact:1}));
    connection.on('data', value => receiveRace(n, value));
    const lost = () => { if (net === n) leaveRoom('O organizador saiu ou a conexão caiu.'); };
    connection.on('close', lost);
@@ -120,6 +124,7 @@ function leaveRoom(warning) {
  clearInterval(n.timer);
  n.peer?.destroy();
  clearCars(n);
+ quality=1;log=0;fit();
  carPaint(paintIndex);
  menu();
  if (warning) roomMenu(n.hosting ? '' : n.code, warning);
@@ -173,7 +178,7 @@ function acceptGuest(n, connection) {
    let color = Number.isInteger(data.color) && colors[data.color] ? data.color : 0;
    while (race.players.some(d => d.color === color)) color = (color + 1) % colors.length;
    id = ++n.nextId;
-   n.guests.set(id, {connection, last:performance.now()});
+   n.guests.set(id, {connection, last:performance.now(), compact:data.compact === 1});
    race.players.push(driver(id,name,color,0));
    publishRoom(n);
    return;
@@ -191,19 +196,52 @@ function acceptGuest(n, connection) {
  });
 }
 
+// Each update stands on its own, even if the previous one was skipped.
+// Only send what the guest displays. Keep physics and AI state on the host.
+const displayFields = [
+ 'id','name','color','s','x','v','vx','yaw','steer','bank','pitch','gear',
+ 'rev','drive','shift','skid','brake','rail','shock','power','nextGate',
+ 'finish','place','contacts','hits'
+];
+const crashFields = ['damage','loss','force','side','nose','eventName',
+ 'contactTime','contactS','contactX','contactForce'];
+function packDriver(d) {
+ const row = displayFields.map(k => d[k]);
+ if (d.hits) for (const k of crashFields) row.push(d[k]);
+ return row;
+}
+function unpackDriver(row) {
+ if (!Array.isArray(row) || (row.length !== displayFields.length &&
+     row.length !== displayFields.length + crashFields.length)) return null;
+ const d = {damage:[0,0,0,0,0,0],loss:0,contactTime:-5};
+ let i = 0;
+ for (const k of displayFields) d[k] = row[i++];
+ if (d.hits) for (const k of crashFields) d[k] = row[i++];
+ return Array.isArray(d.damage) && d.damage.length === 6 ? d : null;
+}
+
 function receiveRace(n, value) {
  if (net !== n) return;
  const r = parsePacket(value, 32000);
  if (!r) return;
  if (typeof r.error === 'string') { leaveRoom(r.error.slice(0,120)); return; }
  if (typeof r.warning === 'string') { message(r.warning.slice(0,80),1); return; }
- if (!Array.isArray(r.players) || r.players.length > colors.length ||
-     !r.players.some(p => p.id === r.me) ||
-     !r.players.every(p => Number.isSafeInteger(p.id) && Number.isInteger(p.color) && colors[p.color])) return;
+ if (!Array.isArray(r.players) || r.players.length > colors.length) return;
+ if (r.compact === 1) r.players = r.players.map(unpackDriver);
+ if (!r.players.every(p => p && Number.isSafeInteger(p.id) && Number.isInteger(p.color) && colors[p.color]) ||
+     !r.players.some(p => p.id === r.me)) return;
  for (const d of r.players) d.name = cleanNick(d.name);
  clearTimeout(n.deadline);
+ const now = performance.now();
+ // Follow the host clock instead of restarting prediction on every late packet.
+ let stamp = now;
+ if (r.racing && n.data.racing && r.round === n.round && Number.isFinite(r.time)) {
+  const expected = n.stamp + 1000 * (r.time - n.data.time);
+  if (Math.abs(now - expected) < 120) stamp = Math.min(now, expected + (now - expected)*.08);
+ }
  n.data = r;
- n.stamp = n.last = performance.now();
+ n.last = now;
+ n.stamp = stamp;
  processRoom(n,r);
 }
 
@@ -254,16 +292,34 @@ function roomAction(n, action) {
 function publishRoom(n) {
  const race = n.data;
  race.complete = race.racing && race.players.every(d => d.finish);
+ // Physics runs at 120 Hz in batches. Predict between ticks on the host too.
+ n.stamp = race.racing ? n.last - race.partial * 1000 : Infinity;
  processRoom(n,race);
- // Share a single rounded snapshot with all players. Don't queue stale frames.
+ // Older guests still receive the original object format.
  const {cooldown,partial,me,...snapshot} = race;
- const payload = JSON.stringify(snapshot, (key,value) =>
-  typeof value === 'number' ? round(value * 10000)/10000 : value);
+ const encode = data => JSON.stringify(data, (key,value) =>
+  typeof value === 'number' ? round(value * 10000)/10000 : value).slice(1);
+ let packed, ordinary;
  for (const [id,guest] of n.guests) {
   const connection = guest.connection;
-  if (!connection.open || connection.dataChannel.bufferedAmount > 64000) continue;
-  connection.send('{"me":'+id+','+payload.slice(1));
+  if (!connection.open) continue;
+  if (race.racing && !race.complete && connection.dataChannel.bufferedAmount > 4096) continue;
+  const payload = guest.compact && race.racing
+   ? (packed ??= encode({...snapshot,compact:1,players:race.players.map(packDriver)}))
+   : (ordinary ??= encode(snapshot));
+  connection.send('{"me":'+id+','+payload);
  }
+}
+
+// Keyboard changes should not wait for the next 33 ms heartbeat.
+function sendRoomKeys() {
+ const n = net;
+ if (!n?.online || n.hosting || !n.data.racing || n.data.complete) return;
+ const keys = roomKeys();
+ if (keys === n.keys) return;
+ sendPacket(n.server,{round:n.round,keys});
+ n.keys = keys;
+ n.sent = performance.now();
 }
 
 function roomTick(n) {

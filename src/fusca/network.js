@@ -117,6 +117,7 @@ function processRoom(n,r){
  n.order=r.players.slice().sort((a,b)=>a.place||b.place?(a.place||Infinity)-(b.place||Infinity):b.s-a.s||a.id-b.id);
  if(n.round!==r.round){
  clearCars(n);reset();placeHerd(r.crossing);n.round=r.round;n.panel='';n.confirm=false;carPaint(n.self.color);
+ if(autoRoom()){quality=min(quality,.88);fit()}
  state='count';mode(true);s=n.self.s;x=cameraSide=n.self.x;countdown=3;prev=performance.now();beep(525,.2,.18);
  $('rank').hidden=false;document.body.classList.add('racing');
  $('pause').title='Sair da corrida (Esc)';$('pause').setAttribute('aria-label',$('pause').title);
@@ -133,7 +134,8 @@ function processRoom(n,r){
  for(let [i,d] of n.order.entries()){
  if(d.id===r.me)continue;
  if(!n.remotes.has(d.id))n.remotes.set(d.id,cloneFusca(d));
- let o=n.remotes.get(d.id);o.d=d;o.place=i+1;o.tag.firstChild.textContent=o.place+'º'
+ let o=n.remotes.get(d.id);o.d=d;
+ if(o.place!==i+1){o.place=i+1;o.tag.firstChild.textContent=o.place+'º'}
  }
 }
 // Bake fixed parts once in each moving group's coordinate system, then share
@@ -261,7 +263,9 @@ function netDraw(dt){
  root.visible=delta> -5&&delta<180&&!d.finish&&!(delta< -3.5&&abs(o.x-x)<1.53);
  tag.hidden=true;
  if(!root.visible)continue;
- const low=delta>(quality<.8?17:28);
+ // Reuse the light model in a crowded grid, with hysteresis when overtaking.
+ const range=autoRoom()?(quality<.8?5:net.order.length>5?8:13):(quality<.8?17:28);
+ const low=delta>range+(o.far.visible?-1:1);
  if(o.far.visible!==low){
   o.far.visible=low;for(let obj of o.close)obj.visible=!low
  }

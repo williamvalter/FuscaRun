@@ -119,8 +119,13 @@ function loop(t){
  }
  draw(dt);
  if(!forceDetail&&active()){
-  if(dt>.046)log=min(25,log+1);else if(dt<.025)log=max(-100,log-.7);else log*=.94;
-  if(log>24&&quality>.64){quality=max(.64,quality-.12);log=0;fit()}
+  // A stable 30 FPS used to leave the automatic setting stuck at full load.
+  if(autoRoom()){
+   if(dt>.029)log=min(25,max(0,log)+(dt>.043?2:1));
+   else if(dt<.020)log=max(-100,log-.5);
+   else log*=.94;
+  }else if(dt>.046)log=min(25,log+1);else if(dt<.025)log=max(-100,log-.7);else log*=.94;
+  if(log>(autoRoom()?14:24)&&quality>.64){quality=max(.64,quality-.12);log=0;fit()}
   if(log< -96&&quality<1){quality=min(1,quality+.12);log=0;fit()}
  }
 }

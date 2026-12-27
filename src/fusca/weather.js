@@ -25,6 +25,7 @@ function setUpNature(){
  mats.road.onBeforeCompile=sh=>{
  Object.assign(sh.uniforms,uni);
  sh.fragmentShader='uniform float wet,refl,timer; uniform vec2 resolution; uniform sampler2D uMirror;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+ if(wet>0.){
  vec2 rp=gl_FragCoord.xy/resolution;
  float layer=texture2D(map,vMapUv*.22).r;
  float fine=texture2D(map,vMapUv*1.5).r;
@@ -35,13 +36,17 @@ function setUpNature(){
  vec2 radial=fract(rainUV)-.5;float phase=fract(timer*2.7+rnd*4.);
  float ring=sin((length(radial)-phase*.4)*72.)*(1.-phase)*exp(-abs(length(radial)-phase*.4)*21.)*step(.61,rnd);
  vec2 samplePt=vec2(rp.x,1.-rp.y)+vec2(roughnessM*.67,roughnessM*1.8)+radial*ring*.045;
- vec3 envLight=texture2D(uMirror,samplePt).rgb;
- envLight=.62*envLight+.19*texture2D(uMirror,samplePt+vec2(.0015,.004)).rgb+.19*texture2D(uMirror,samplePt-vec2(.0015,.004)).rgb;
+ vec3 envLight=vec3(0.);
+ if(refl>0.) {
+  envLight=texture2D(uMirror,samplePt).rgb;
+  envLight=.62*envLight+.19*texture2D(uMirror,samplePt+vec2(.0015,.004)).rgb+.19*texture2D(uMirror,samplePt-vec2(.0015,.004)).rgb;
+ }
  float viewCos=clamp(dot(normalize(vViewPosition),normal),0.,1.);
  float fade=pow(1.-viewCos,3.);
  outgoingLight*=1.-wet*.38;
  outgoingLight+=refl*envLight*(.138+.61*fade)*(.43+puddle*.75)+wet*abs(ring)*.055;
  outgoingLight+=vec3(.09,.12,.145)*wet*fade*.18;
+ }
  #include <opaque_fragment>`);
  };
  // Rain streaks move through a local volume centered on the camera.
@@ -61,8 +66,9 @@ function setUpNature(){
 function reflectedScene(power){
  let uni=weatherUniforms;
  uni.refl.value=power;
- if(power<.002){uni.refl.value=0;return}
- let width=forceDetail?1216:quality<.74?448:quality<.9?672:896;
+ // Keep rain, puddles and headlights, but avoid a second scene pass under load.
+ if(power<.002||autoRoom()&&quality<.8){uni.refl.value=0;return}
+ let width=forceDetail?1216:autoRoom()?448:quality<.74?448:quality<.9?672:896;
  if(reflection.width!==width)reflection.setSize(width,round(width*9/16));
  if(!forceDetail&&frame%(quality<.74?3:2)&&v>0&&frame>3)return;
  const p=at(s+4),n=V(-p.b*cos(p.a)-p.g*sin(p.a),1,p.g*cos(p.a)-p.b*sin(p.a)).normalize();

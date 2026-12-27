@@ -73,11 +73,6 @@ let forceDetail=false;
 function detailMode(value){
  forceDetail=!!value;quality=1;log=0;
  $('detail').setAttribute('aria-pressed',String(forceDetail));
- let size=min(renderer.capabilities.maxTextureSize,forceDetail?3072:touchDevice?1024:2048);
- if(size!==sun.shadow.mapSize.x){
-  if(sun.shadow.map)sun.shadow.map.dispose();
-  sun.shadow.map=null;sun.shadow.mapSize.set(size,size)
- }
  fit();
  if(active())message(forceDetail?'QUALIDADE ALTA':'QUALIDADE AUTOMÁTICA',1.14);
  try{localStorage.setItem('fusca.detail',forceDetail?'high':'auto')}catch{}
