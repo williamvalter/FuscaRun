@@ -3357,6 +3357,7 @@ function setUpNature(){
  mats.road.onBeforeCompile=sh=>{
  Object.assign(sh.uniforms,uni);
  sh.fragmentShader='uniform float wet,refl,timer; uniform vec2 resolution; uniform sampler2D uMirror;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+ if(wet>0.){
  vec2 rp=gl_FragCoord.xy/resolution;
  float layer=texture2D(map,vMapUv*.22).r;
  float fine=texture2D(map,vMapUv*1.5).r;
@@ -3367,13 +3368,17 @@ function setUpNature(){
  vec2 radial=fract(rainUV)-.5;float phase=fract(timer*2.7+rnd*4.);
  float ring=sin((length(radial)-phase*.4)*72.)*(1.-phase)*exp(-abs(length(radial)-phase*.4)*21.)*step(.61,rnd);
  vec2 samplePt=vec2(rp.x,1.-rp.y)+vec2(roughnessM*.67,roughnessM*1.8)+radial*ring*.045;
- vec3 envLight=texture2D(uMirror,samplePt).rgb;
- envLight=.62*envLight+.19*texture2D(uMirror,samplePt+vec2(.0015,.004)).rgb+.19*texture2D(uMirror,samplePt-vec2(.0015,.004)).rgb;
+ vec3 envLight=vec3(0.);
+ if(refl>0.) {
+  envLight=texture2D(uMirror,samplePt).rgb;
+  envLight=.62*envLight+.19*texture2D(uMirror,samplePt+vec2(.0015,.004)).rgb+.19*texture2D(uMirror,samplePt-vec2(.0015,.004)).rgb;
+ }
  float viewCos=clamp(dot(normalize(vViewPosition),normal),0.,1.);
  float fade=pow(1.-viewCos,3.);
  outgoingLight*=1.-wet*.38;
  outgoingLight+=refl*envLight*(.138+.61*fade)*(.43+puddle*.75)+wet*abs(ring)*.055;
  outgoingLight+=vec3(.09,.12,.145)*wet*fade*.18;
+ }
  #include <opaque_fragment>`);
  };
  // Rain streaks move through a local volume centered on the camera.
@@ -3393,8 +3398,9 @@ function setUpNature(){
 function reflectedScene(power){
  let uni=weatherUniforms;
  uni.refl.value=power;
- if(power<.002){uni.refl.value=0;return}
- let width=forceDetail?1216:quality<.74?448:quality<.9?672:896;
+ // Keep rain, puddles and headlights, but avoid a second scene pass under load.
+ if(power<.002||autoRoom()&&quality<.8){uni.refl.value=0;return}
+ let width=forceDetail?1216:autoRoom()?448:quality<.74?448:quality<.9?672:896;
  if(reflection.width!==width)reflection.setSize(width,round(width*9/16));
  if(!forceDetail&&frame%(quality<.74?3:2)&&v>0&&frame>3)return;
  const p=at(s+4),n=V(-p.b*cos(p.a)-p.g*sin(p.a),1,p.g*cos(p.a)-p.b*sin(p.a)).normalize();
@@ -3509,10 +3515,16 @@ function gates(){
  let sign=mesh(new T.PlaneGeometry(.76,.95),plain(0xffffff,{map:t}),g);sign.position.set(0,1.547,.05)
  }
 }
+function autoRoom(){return net?.online && !forceDetail}
 function fit(){
  let w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();
- let density=forceDetail?min(max(1.22,devicePixelRatio||1),2,3200/max(w,h)):min(devicePixelRatio||1,touchDevice?1.25:1.65,(touchDevice?1344:2120)/max(w,h))*quality;
- renderer.setPixelRatio(density);renderer.setSize(w,h,false)
+ let limit=touchDevice?1344:autoRoom()?1600:2120;
+ let density=forceDetail?min(max(1.22,devicePixelRatio||1),2,3200/max(w,h)):min(devicePixelRatio||1,touchDevice?1.25:1.65,limit/max(w,h))*quality;
+ const size=min(renderer.capabilities.maxTextureSize,forceDetail?3072:touchDevice||autoRoom()?1024:2048);
+ if(size!==sun.shadow.mapSize.x){
+  sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)
+ }
+ renderer.setDrawingBufferSize(w,h,density)
 }
 function setup(){
  renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance',alpha:false});
@@ -3533,7 +3545,8 @@ function draw(dt){
  car.position.copy(origin);car.rotation.order='YXZ';car.rotation.set(atan(p.g),-p.a-yaw,p.b);
  for(let wh of tires){wh.holder.rotation.y=wh.front?-steer*.32:0;wh.tire.rotation.x=-s/.309}
  brakes.color.set(stop?0xff3931:0x710500);for(let g of redGlows)g.material.opacity=stop?.97:.44;
- for(let q of chunks)q.obj.visible=q.lo<s+438&&q.lo>s-157;
+ const ahead=autoRoom()? (quality<.8?250:335):438;
+ for(let q of chunks)q.obj.visible=q.lo<s+ahead&&q.lo>s-157;
  for(let q of gateList)q.obj.visible=q.s<s+342&&q.s>s-13;
  sun.target.position.copy(spot(s+16));sun.position.copy(sun.target.position).add(V(39,27,-67));
  let aim,ratio=camera.aspect,portrait=ratio<.96;
@@ -3856,8 +3869,13 @@ function loop(t){
  }
  draw(dt);
  if(!forceDetail&&active()){
-  if(dt>.046)log=min(25,log+1);else if(dt<.025)log=max(-100,log-.7);else log*=.94;
-  if(log>24&&quality>.64){quality=max(.64,quality-.12);log=0;fit()}
+  // A stable 30 FPS used to leave the automatic setting stuck at full load.
+  if(autoRoom()){
+   if(dt>.029)log=min(25,max(0,log)+(dt>.043?2:1));
+   else if(dt<.020)log=max(-100,log-.5);
+   else log*=.94;
+  }else if(dt>.046)log=min(25,log+1);else if(dt<.025)log=max(-100,log-.7);else log*=.94;
+  if(log>(autoRoom()?14:24)&&quality>.64){quality=max(.64,quality-.12);log=0;fit()}
   if(log< -96&&quality<1){quality=min(1,quality+.12);log=0;fit()}
  }
 }
@@ -4065,6 +4083,7 @@ function processRoom(n,r){
  n.order=r.players.slice().sort((a,b)=>a.place||b.place?(a.place||Infinity)-(b.place||Infinity):b.s-a.s||a.id-b.id);
  if(n.round!==r.round){
  clearCars(n);reset();placeHerd(r.crossing);n.round=r.round;n.panel='';n.confirm=false;carPaint(n.self.color);
+ if(autoRoom()){quality=min(quality,.88);fit()}
  state='count';mode(true);s=n.self.s;x=cameraSide=n.self.x;countdown=3;prev=performance.now();beep(525,.2,.18);
  $('rank').hidden=false;document.body.classList.add('racing');
  $('pause').title='Sair da corrida (Esc)';$('pause').setAttribute('aria-label',$('pause').title);
@@ -4081,7 +4100,8 @@ function processRoom(n,r){
  for(let [i,d] of n.order.entries()){
  if(d.id===r.me)continue;
  if(!n.remotes.has(d.id))n.remotes.set(d.id,cloneFusca(d));
- let o=n.remotes.get(d.id);o.d=d;o.place=i+1;o.tag.firstChild.textContent=o.place+'º'
+ let o=n.remotes.get(d.id);o.d=d;
+ if(o.place!==i+1){o.place=i+1;o.tag.firstChild.textContent=o.place+'º'}
  }
 }
 // Bake fixed parts once in each moving group's coordinate system, then share
@@ -4209,7 +4229,9 @@ function netDraw(dt){
  root.visible=delta> -5&&delta<180&&!d.finish&&!(delta< -3.5&&abs(o.x-x)<1.53);
  tag.hidden=true;
  if(!root.visible)continue;
- const low=delta>(quality<.8?17:28);
+ // Reuse the light model in a crowded grid, with hysteresis when overtaking.
+ const range=autoRoom()?(quality<.8?5:net.order.length>5?8:13):(quality<.8?17:28);
+ const low=delta>range+(o.far.visible?-1:1);
  if(o.far.visible!==low){
   o.far.visible=low;for(let obj of o.close)obj.visible=!low
  }
@@ -5162,6 +5184,10 @@ const roomPrefix = 'fuscarun-v1-';
 const validRoom = /^[A-HJ-NP-Z2-9]{6}$/;
 
 function initRooms() {
+ // Register after the handlers that update driveKeys in initUI.
+ queueMicrotask(() => {
+  for (const event of ['keydown','keyup','blur']) window.addEventListener(event,sendRoomKeys);
+ });
  $('lan').onclick = () => roomMenu();
  const invite = new URLSearchParams(location.hash.slice(1));
  const code = (invite.get('sala') || '').toUpperCase();
@@ -5259,7 +5285,7 @@ function connectRoom() {
    const connection = n.server = n.peer.connect(roomPrefix + code, {
     label:'fuscarun', reliable:true, serialization:'raw'
    });
-   connection.on('open', () => sendPacket(connection, {join:name, color:paintIndex}));
+   connection.on('open', () => sendPacket(connection, {join:name, color:paintIndex, compact:1}));
    connection.on('data', value => receiveRace(n, value));
    const lost = () => { if (net === n) leaveRoom('O organizador saiu ou a conexão caiu.'); };
    connection.on('close', lost);
@@ -5278,6 +5304,7 @@ function leaveRoom(warning) {
  clearInterval(n.timer);
  n.peer?.destroy();
  clearCars(n);
+ quality=1;log=0;fit();
  carPaint(paintIndex);
  menu();
  if (warning) roomMenu(n.hosting ? '' : n.code, warning);
@@ -5331,7 +5358,7 @@ function acceptGuest(n, connection) {
    let color = Number.isInteger(data.color) && colors[data.color] ? data.color : 0;
    while (race.players.some(d => d.color === color)) color = (color + 1) % colors.length;
    id = ++n.nextId;
-   n.guests.set(id, {connection, last:performance.now()});
+   n.guests.set(id, {connection, last:performance.now(), compact:data.compact === 1});
    race.players.push(driver(id,name,color,0));
    publishRoom(n);
    return;
@@ -5349,19 +5376,52 @@ function acceptGuest(n, connection) {
  });
 }
 
+// Each update stands on its own, even if the previous one was skipped.
+// Only send what the guest displays. Keep physics and AI state on the host.
+const displayFields = [
+ 'id','name','color','s','x','v','vx','yaw','steer','bank','pitch','gear',
+ 'rev','drive','shift','skid','brake','rail','shock','power','nextGate',
+ 'finish','place','contacts','hits'
+];
+const crashFields = ['damage','loss','force','side','nose','eventName',
+ 'contactTime','contactS','contactX','contactForce'];
+function packDriver(d) {
+ const row = displayFields.map(k => d[k]);
+ if (d.hits) for (const k of crashFields) row.push(d[k]);
+ return row;
+}
+function unpackDriver(row) {
+ if (!Array.isArray(row) || (row.length !== displayFields.length &&
+     row.length !== displayFields.length + crashFields.length)) return null;
+ const d = {damage:[0,0,0,0,0,0],loss:0,contactTime:-5};
+ let i = 0;
+ for (const k of displayFields) d[k] = row[i++];
+ if (d.hits) for (const k of crashFields) d[k] = row[i++];
+ return Array.isArray(d.damage) && d.damage.length === 6 ? d : null;
+}
+
 function receiveRace(n, value) {
  if (net !== n) return;
  const r = parsePacket(value, 32000);
  if (!r) return;
  if (typeof r.error === 'string') { leaveRoom(r.error.slice(0,120)); return; }
  if (typeof r.warning === 'string') { message(r.warning.slice(0,80),1); return; }
- if (!Array.isArray(r.players) || r.players.length > colors.length ||
-     !r.players.some(p => p.id === r.me) ||
-     !r.players.every(p => Number.isSafeInteger(p.id) && Number.isInteger(p.color) && colors[p.color])) return;
+ if (!Array.isArray(r.players) || r.players.length > colors.length) return;
+ if (r.compact === 1) r.players = r.players.map(unpackDriver);
+ if (!r.players.every(p => p && Number.isSafeInteger(p.id) && Number.isInteger(p.color) && colors[p.color]) ||
+     !r.players.some(p => p.id === r.me)) return;
  for (const d of r.players) d.name = cleanNick(d.name);
  clearTimeout(n.deadline);
+ const now = performance.now();
+ // Follow the host clock instead of restarting prediction on every late packet.
+ let stamp = now;
+ if (r.racing && n.data.racing && r.round === n.round && Number.isFinite(r.time)) {
+  const expected = n.stamp + 1000 * (r.time - n.data.time);
+  if (Math.abs(now - expected) < 120) stamp = Math.min(now, expected + (now - expected)*.08);
+ }
  n.data = r;
- n.stamp = n.last = performance.now();
+ n.last = now;
+ n.stamp = stamp;
  processRoom(n,r);
 }
 
@@ -5412,16 +5472,34 @@ function roomAction(n, action) {
 function publishRoom(n) {
  const race = n.data;
  race.complete = race.racing && race.players.every(d => d.finish);
+ // Physics runs at 120 Hz in batches. Predict between ticks on the host too.
+ n.stamp = race.racing ? n.last - race.partial * 1000 : Infinity;
  processRoom(n,race);
- // Share a single rounded snapshot with all players. Don't queue stale frames.
+ // Older guests still receive the original object format.
  const {cooldown,partial,me,...snapshot} = race;
- const payload = JSON.stringify(snapshot, (key,value) =>
-  typeof value === 'number' ? round(value * 10000)/10000 : value);
+ const encode = data => JSON.stringify(data, (key,value) =>
+  typeof value === 'number' ? round(value * 10000)/10000 : value).slice(1);
+ let packed, ordinary;
  for (const [id,guest] of n.guests) {
   const connection = guest.connection;
-  if (!connection.open || connection.dataChannel.bufferedAmount > 64000) continue;
-  connection.send('{"me":'+id+','+payload.slice(1));
+  if (!connection.open) continue;
+  if (race.racing && !race.complete && connection.dataChannel.bufferedAmount > 4096) continue;
+  const payload = guest.compact && race.racing
+   ? (packed ??= encode({...snapshot,compact:1,players:race.players.map(packDriver)}))
+   : (ordinary ??= encode(snapshot));
+  connection.send('{"me":'+id+','+payload);
  }
+}
+
+// Keyboard changes should not wait for the next 33 ms heartbeat.
+function sendRoomKeys() {
+ const n = net;
+ if (!n?.online || n.hosting || !n.data.racing || n.data.complete) return;
+ const keys = roomKeys();
+ if (keys === n.keys) return;
+ sendPacket(n.server,{round:n.round,keys});
+ n.keys = keys;
+ n.sent = performance.now();
 }
 
 function roomTick(n) {
@@ -5679,11 +5757,6 @@ let forceDetail=false;
 function detailMode(value){
  forceDetail=!!value;quality=1;log=0;
  $('detail').setAttribute('aria-pressed',String(forceDetail));
- let size=min(renderer.capabilities.maxTextureSize,forceDetail?3072:touchDevice?1024:2048);
- if(size!==sun.shadow.mapSize.x){
-  if(sun.shadow.map)sun.shadow.map.dispose();
-  sun.shadow.map=null;sun.shadow.mapSize.set(size,size)
- }
  fit();
  if(active())message(forceDetail?'QUALIDADE ALTA':'QUALIDADE AUTOMÁTICA',1.14);
  try{localStorage.setItem('fusca.detail',forceDetail?'high':'auto')}catch{}
